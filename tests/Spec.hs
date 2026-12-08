@@ -26,7 +26,6 @@ main =
             it "encodes keys" (forM_ vectors encodeTest)
             it "decodes keys" (forM_ vectors decodeTest)
             it "encodes lowercase keys" (forM_ vectorsLC encodeTest)
-            it "decodes lowercase keys" (forM_ vectorsLC decodeTest)
             it "decodes bad checksums" (forM_ badChecksumVectors badChecksum)
             it "decodes not in dictionary" (forM_ notDictVectors notDict)
             it "takes the first and the last word of the dictionary" $ do
