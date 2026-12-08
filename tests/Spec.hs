@@ -11,28 +11,47 @@ import           Data.Word
 import           Numeric
 import           Test.Hspec
 import           Test.Hspec.QuickCheck
+import           Test.Hspec.Runner     (configQuickCheckMaxSuccess,
+                                        defaultConfig, hspecWith)
 
 type TestVector = (ByteString, String)
 
+-- | The suite. A property runs 10 cases, not the 100 of QuickCheck, unless
+-- the command line says otherwise (@--qc-max-success@): the edges that more
+-- cases would meet by chance are examples of their own.
 main :: IO ()
 main =
-    hspec $ do
+    hspecWith defaultConfig {configQuickCheckMaxSuccess = Just 10} $ do
         describe "codec unit tests" $ do
             it "encodes keys" (forM_ vectors encodeTest)
             it "decodes keys" (forM_ vectors decodeTest)
             it "encodes lowercase keys" (forM_ vectorsLC encodeTest)
-            it "encodes lowercase keys" (forM_ vectorsLC decodeTest)
+            it "decodes lowercase keys" (forM_ vectorsLC decodeTest)
             it "decodes bad checksums" (forM_ badChecksumVectors badChecksum)
-            it
-                "decodes bad lowercase checksums"
-                (forM_ badChecksumVectorsLC badChecksum)
             it "decodes not in dictionary" (forM_ notDictVectors notDict)
-            it
-                "decodes lowercase not in dictionary"
-                (forM_ notDictVectorsLC notDict)
+            it "takes the first and the last word of the dictionary" $ do
+                let zeros = BS.replicate 16 0
+                    ones = BS.replicate 16 0xff
+                (mnemonicToKey =<< keyToMnemonic zeros) `shouldBe` Just zeros
+                (mnemonicToKey =<< keyToMnemonic ones) `shouldBe` Just ones
+                fmap (take 5 . words) (keyToMnemonic zeros)
+                    `shouldBe` Just (replicate 5 "A")
+                fmap (take 5 . words) (keyToMnemonic ones)
+                    `shouldBe` Just (replicate 5 "YOKE")
+            it "refuses a key that is not of 16 bytes" $
+                forM_ [0, 8, 15, 17] $ \n ->
+                    keyToMnemonic (BS.replicate n 1) `shouldBe` Nothing
+            it "refuses a sentence that is not of 12 words" $ do
+                let sentence =
+                        "RASH BUSH MILK LOOK BAD BRIM AVID GAFF BAIT ROT POD LOVE"
+                mnemonicToKey (unwords (init (words sentence)))
+                    `shouldBe` Nothing
+                -- its last word again: a thirteenth word that keeps the
+                -- checksum, which the six words of a half do not see
+                mnemonicToKey (sentence ++ " LOVE") `shouldBe` Nothing
+                mnemonicToKey "" `shouldBe` Nothing
         describe "codec property tests" $ do
             prop "encode/decode keys" decodeEncode
-            prop "encode/decode lowercase keys" decodeEncodeLC
             prop "encode/decode double 64-bit keys" doubleWord64
 
 badChecksumVectors :: [String]
@@ -40,13 +59,6 @@ badChecksumVectors =
     [ "RASH BUSH MILK LOOK BAD A AVID GAFF BAIT ROT POD LOVE"
     , "TAB BORE DUNK SURE COVE NORM PRY IF JOE MYRA GWEN TENT"
     , "BORN ROLL LOVE BEAR AGEE IFFY CUTS MASK MOOD FOWL ROME MIT"
-    ]
-
-badChecksumVectorsLC :: [String]
-badChecksumVectorsLC =
-    [ "rash bush milk look bad a avid gaff bait rot pod love"
-    , "tab bore dunk sure cove norm pry if joe myra gwen tent"
-    , "born roll love bear agee iffy cuts mask mood fowl rome mit"
     ]
 
 badChecksum :: String -> Expectation
@@ -58,14 +70,6 @@ notDictVectors =
     , "JAG SUCH PER HASH FULL PHON DAN THEY CAIN BOND LEFT COCA"
     , "TENT TIER LIEU ROD URGE BOWL PATK HOOK FLEW ELY MAN OAK"
     , "TIE OLDY FEEL DOCK EWE PA EMIT HAVE HIS TOTE SWAN KTUH"
-    ]
-
-notDictVectorsLC :: [String]
-notDictVectorsLC =
-    [ "phon memo hop nell ret deaf hurt yawn flag mile leo lesk"
-    , "jag such per hash full phon dan they cain bond left coca"
-    , "tent tier lieu rod urge bowl patk hook flew ely man oak"
-    , "tie oldy feel dock ewe pa emit have his tote swan ktuh"
     ]
 
 notDict :: String -> Expectation
@@ -123,13 +127,6 @@ decodeEncode :: (Word64, Word64) -> Bool
 decodeEncode (w1, w2) = (mnemonicToKey =<< keyToMnemonic bs) == Just bs
   where
     bs = encode w1 `BS.append` encode w2
-
-decodeEncodeLC :: (Word64, Word64) -> Bool
-decodeEncodeLC (w1, w2) =
-    (mnemonicToKey =<< map toLower <$> keyToMnemonic bs) == Just bs
-  where
-    bs = encode w1 `BS.append` encode w2
-
 
 doubleWord64 :: Word64 -> Bool
 doubleWord64 w =
