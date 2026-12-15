@@ -8,6 +8,9 @@ maintainer: jprupp@protonmail.ch
 license: MIT
 license-file: LICENSE
 github: xenog/rfc1751.git
+ghc-options:
+  - -Wall
+  - -Wcompat
 dependencies:
   - bytestring
   - cereal
@@ -18,11 +21,10 @@ library:
   dependencies:
     - base ==4.*
 tests:
-  test-rfc1751:
+  spec:
     main: Spec.hs
     source-dirs:
       - tests
-    ghc-options: -Wall
     dependencies:
       - base
       - hspec

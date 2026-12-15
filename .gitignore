@@ -5,3 +5,4 @@ cabal.sandbox.config
 rfc1751.cabal
 /result
 .stack-work-docs/
+dist-*
