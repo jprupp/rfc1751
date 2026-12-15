@@ -92,8 +92,9 @@ hexToBS str
     z2    = BS.replicate (fromIntegral $ length z `div` 2) 0
     r1    = readHex r
     r2 | null r    = BS.empty
-       | null r1   = error "cannot read hex"
-       | otherwise = integerToBS $ fst $ head r1
+       | otherwise = case r1 of
+           (n, _) : _ -> integerToBS n
+           []         -> error "cannot read hex"
 
 vectors :: [TestVector]
 vectors =
