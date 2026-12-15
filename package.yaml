@@ -1,5 +1,7 @@
 name: rfc1751
-version: 0.1.4
+version: 0.1.5
+extra-doc-files:
+  - CHANGELOG.md
 synopsis: RFC-1751 library for Haskell
 description: Please see the README on GitHub at <https://github.com/jprupp/rfc1751#readme>
 category: Crypto
