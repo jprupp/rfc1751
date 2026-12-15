@@ -21,7 +21,7 @@ library:
   dependencies:
     - base ==4.*
 tests:
-  test-rfc1751:
+  spec:
     main: Spec.hs
     source-dirs:
       - tests
