@@ -16,12 +16,12 @@ ghc-options:
 dependencies:
   - bytestring
   - cereal
-  - vector
 library:
   source-dirs:
     - src
   dependencies:
     - base ==4.*
+    - vector
 tests:
   spec:
     main: Spec.hs
@@ -31,4 +31,3 @@ tests:
       - base
       - hspec
       - rfc1751
-      - QuickCheck
