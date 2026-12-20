@@ -15,8 +15,6 @@ ghc-options:
   - -Wcompat
 dependencies:
   - bytestring
-  - cereal
-  - vector
 library:
   source-dirs:
     - src
@@ -31,4 +29,3 @@ tests:
       - base
       - hspec
       - rfc1751
-      - QuickCheck

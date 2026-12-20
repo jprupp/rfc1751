@@ -6,7 +6,6 @@ import qualified Data.ByteString       as BS
 import           Data.Char
 import           Data.List
 import           Data.Maybe
-import           Data.Serialize
 import           Data.Word
 import           Numeric
 import           Test.Hspec
@@ -133,3 +132,7 @@ doubleWord64 w =
     maybe False (uncurry (==) . splitAt 6 . words) (keyToMnemonic bs)
   where
     bs = encode w `BS.append` encode w
+
+-- | 8 bytes of a value, big-endian.
+encode :: Word64 -> ByteString
+encode w = BS.pack [fromIntegral (w `shiftR` n) | n <- [56,48..0]]

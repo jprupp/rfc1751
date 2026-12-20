@@ -9,20 +9,22 @@ import           Data.Bits
 import           Data.ByteString     (ByteString)
 import qualified Data.ByteString     as BS
 import           Data.Char
-import           Data.Either
-import           Data.Serialize
-import           Data.Vector         (Vector, fromList, (!))
-import qualified Data.Vector         as V
+import           Data.List           (elemIndex)
 import           Data.Word
 
-unsafeDecode :: ByteString -> Word64
-unsafeDecode = fromRight (error "Could not decode") . decode
+-- | Big-endian value of 8 bytes.
+decodeWord64 :: ByteString -> Word64
+decodeWord64 = BS.foldl' (\acc b -> acc `shiftL` 8 .|. fromIntegral b) 0
+
+-- | 8 bytes of a value, big-endian.
+encodeWord64 :: Word64 -> ByteString
+encodeWord64 w = BS.pack [fromIntegral (w `shiftR` n) | n <- [56,48..0]]
 
 -- | Decode a mnemonic sentence to a 128-bit key.
 mnemonicToKey :: String -> Maybe ByteString
 mnemonicToKey s = do
     guard $ length ws == 12
-    BS.concat <$> mapM ((encode <$>) . wordsToKey) [fromList ws1, fromList ws2]
+    BS.concat <$> mapM ((encodeWord64 <$>) . wordsToKey) [ws1, ws2]
   where
     ws = words $ map toUpper s
     (ws1, ws2) = splitAt 6 ws
@@ -31,27 +33,26 @@ mnemonicToKey s = do
 keyToMnemonic :: ByteString -> Maybe String
 keyToMnemonic k = do
     guard $ BS.length k == 16
-    return . unwords . concat $ map (keyToWords . unsafeDecode) [k1, k2]
+    return . unwords . concat $ map (keyToWords . decodeWord64) [k1, k2]
   where
     (k1, k2) = BS.splitAt 8 k
 
 keyToWords :: Word64 -> [String]
 keyToWords key =
-    map ((dict !) . fromIntegral) indices
+    map ((dict !!) . fromIntegral) indices
   where
     keyCheckSum = checkSum key
     tempIndices = map (\start -> extract key start 11) [0,11..55]
     indices = init tempIndices ++ [last tempIndices .|. keyCheckSum]
 
-wordsToKey :: Vector String -> Maybe Word64
+wordsToKey :: [String] -> Maybe Word64
 wordsToKey ws = do
-    let findWord w   = fromIntegral <$> V.elemIndex w dict
-        maybeIndices = V.sequence $ V.map findWord ws
-    indices <- maybeIndices
+    indices <- mapM (\w -> fromIntegral <$> elemIndex w dict) ws
+    lastIndex <- if null indices then Nothing else Just (last indices)
     let buildKey acc (bits, index) = (index `shift` bits) .|. acc
-        key = V.foldl buildKey 0 $ V.zip (fromList [53,42..(-2)]) indices
+        key = foldl buildKey 0 $ zip [53,42..(-2)] indices
         computedSum = checkSum key
-        providedSum = V.last indices .&. 0x03
+        providedSum = lastIndex .&. 0x03
     guard $ providedSum == computedSum
     return key
 
@@ -69,8 +70,8 @@ extract key start len =
     mask = complement $ 0xffffffffffffffff `shiftL` count
     temp = key `shiftR` (64 - start - count) .&. mask
 
-dict :: Vector String
-dict = fromList
+dict :: [String]
+dict =
   [ "A", "ABE", "ACE", "ACT", "AD", "ADA", "ADD", "AGO", "AID"
   , "AIM", "AIR", "ALL", "ALP", "AM", "AMY", "AN", "ANA", "AND"
   , "ANN", "ANT", "ANY", "APE", "APS", "APT", "ARC", "ARE", "ARK"
