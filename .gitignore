@@ -2,7 +2,6 @@
 dist/
 cabal.sandbox.config
 .stack-work/
-rfc1751.cabal
 /result
 .stack-work-docs/
 dist-*
