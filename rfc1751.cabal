@@ -5,7 +5,7 @@ cabal-version: 1.18
 -- see: https://github.com/sol/hpack
 
 name:           rfc1751
-version:        0.1.5
+version:        0.1.6
 synopsis:       RFC-1751 library for Haskell
 description:    Please see the README on GitHub at <https://github.com/jprupp/rfc1751#readme>
 category:       Crypto

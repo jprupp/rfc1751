@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (unreleased)
 
 ### Changed
 - Depends only on `base` and `bytestring`: `cereal` and `vector` are replaced by a few lines of
