@@ -1,5 +1,5 @@
 name: rfc1751
-version: 0.1.5
+version: 0.1.6
 extra-doc-files:
   - CHANGELOG.md
 synopsis: RFC-1751 library for Haskell
